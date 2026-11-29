@@ -5,7 +5,7 @@ cask "fener" do
   url "https://github.com/omerdikyol/fener/releases/download/v#{version}/fener-#{version}.dmg"
   name "fener"
   desc "Keyboard launcher configured in plain text"
-  homepage "https://fener.omerdikyol.com/"
+  homepage "https://fener.dikyol.dev/"
 
   livecheck do
     url :url

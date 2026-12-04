@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="progress" aria-hidden="true"></div>
+  <div class="night" aria-hidden="true"><div class="hold"><canvas class="carried" width="7" height="11"></canvas></div></div>
   <!-- GitHub's mark and star, from Primer Octicons (MIT); the mark is used to link to GitHub. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
@@ -41,7 +43,19 @@
     <section class="hero-band">
       <canvas class="sky" data-scene="hang" aria-hidden="true"></canvas>
       <div class="hero wrap">
-        <h1>The keyboard launcher <br class="wide">you configure in text.</h1>
+        <!-- The hero is a fener panel: the headline is the query, the page's sections are the results. -->
+        <div class="panel big" data-theme="tokyo-night">
+          <h1 class="query">The keyboard launcher you configure in text.</h1>
+          <ul class="results" aria-label="Sections of this page">
+            <li><a href="#demo"><i data-icon="md-magnify"></i><b>Try it here</b><span>a live panel on a demo desktop</span></a></li>
+            <li><a href="#answers"><i data-icon="md-calculator"></i><b>Answers</b><span>math, units, currencies, time zones</span></a></li>
+            <li><a href="#menus"><i data-icon="md-console_line"></i><b>Menus</b><span>any shell command, a few lines of TOML</span></a></li>
+            <li><a href="#config"><i data-icon="md-file_cog"></i><b>Configuration</b><span>every setting is a line in a file</span></a></li>
+            <li><a href="#privacy"><i data-icon="md-lock_outline"></i><b>Privacy</b><span>what you type stays on your Mac</span></a></li>
+            <li><a href="#install"><i data-icon="fa-rocket"></i><b>Get fener</b><span>Homebrew, a signed download, or source</span></a></li>
+          </ul>
+        </div>
+        <p class="keyhint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>⏎</kbd> to open · or just scroll</p>
         <p class="lead">Apps, files, clipboard history, emoji, quick answers and your own menus behind one shortcut.
           Native, private and open source.</p>
         <div class="actions">
@@ -49,17 +63,19 @@
           <a class="btn ghost" href="https://github.com/omerdikyol/fener"><svg class="ic"><use href="#i-github"/></svg>View on GitHub</a>
         </div>
         <p class="req">macOS 14 or later · Apple Silicon and Intel · Free, MIT license</p>
-      <p class="brew"><code>brew install --cask omerdikyol/tap/fener</code><button class="copy" data-copy>Copy</button></p>
+        <p class="brew"><code>brew install --cask omerdikyol/tap/fener</code><button class="copy" data-copy>Copy</button></p>
       </div>
     </section>
 
-    <section class="stage wrap" aria-label="Live demo">
+    <section id="demo" class="stage wrap" aria-label="Live demo">
       <div class="desktop">
         <canvas class="scene" data-scene="desktop" aria-hidden="true"></canvas>
         <div class="menubar" aria-hidden="true">
           <span class="mb-left"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></span>
+          <span class="live"><i></i>Live demo</span>
           <span class="mb-right" id="clock"></span>
         </div>
+        <div class="keys" aria-hidden="true"><kbd>⌘</kbd><kbd>space</kbd></div>
         <div class="panel" id="panel" data-theme="tokyo-night">
           <input id="q" type="text" placeholder="Search…" autocomplete="off" spellcheck="false" aria-label="Search, as in fener" aria-controls="rows">
           <ul id="rows" role="listbox"></ul>
@@ -151,7 +167,7 @@
       <div class="facts">
         <div><strong>1</strong><span>network request: the European Central Bank's exchange rates, at most daily, only when you convert a currency</span></div>
         <div><strong>0</strong><span>permissions needed up front: no Accessibility, Input Monitoring or Screen Recording</span></div>
-        <div><strong>AES-GCM</strong><span>encryption for clipboard history, with the key in your Keychain</span></div>
+        <div><strong data-scramble>AES-GCM</strong><span>encryption for clipboard history, with the key in your Keychain</span></div>
       </div>
     </section>
 

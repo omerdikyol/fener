@@ -322,4 +322,102 @@ input.addEventListener("focus", stopDemo);
 const fromUrl = new URLSearchParams(location.search).get("q") || decodeURIComponent((location.hash.match(/^#q=(.*)$/) || [])[1] || "");
 if (fromUrl) input.value = fromUrl;
 filter();
-if (!fromUrl && !reduceMotion) setTimeout(demo, 1400);
+
+// The panel opens like the app does: it waits closed until the lantern has lit the demo desktop (see style.css), then ⌘ space is
+// pressed on screen, the panel opens and the typing demo starts. Reduced motion, or a ?q= link, skip all that.
+const desktop = document.querySelector(".desktop");
+if (!fromUrl && !reduceMotion) {
+  desktop.classList.add("armed");
+  const open = () => {
+    if (!desktop.classList.contains("armed")) return;
+    desktop.classList.replace("armed", "press");
+    setTimeout(() => setTimeout(demo, 700), 260);
+    setTimeout(() => desktop.classList.remove("press"), 600);
+  };
+  // Progress through the "contain" range (desktop fully on screen, from the bottom edge to the top edge), the
+  // same range style.css lights it over; the light is done at 0.55. Without scroll timelines, open on sight.
+  const lit = () => {
+    const r = desktop.getBoundingClientRect(), span = innerHeight - r.height;
+    return !CSS.supports("animation-timeline: view()") || span <= 0 ? r.top < innerHeight * 0.6 : (innerHeight - r.bottom) / span >= 0.55;
+  };
+  const check = () => { if (lit()) { removeEventListener("scroll", check); setTimeout(open, 200); } };
+  addEventListener("scroll", check, { passive: true });
+  check();
+}
+
+// Section headings: wrap each word so CSS can fill them in one after another as the heading scrolls up.
+document.querySelectorAll(".feature h2, .install h2").forEach((h) => {
+  const words = [];
+  const wrap = (node, dim) => {
+    const frag = document.createDocumentFragment();
+    for (const part of node.textContent.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) { frag.append(part); continue; }
+      const w = document.createElement("span"); w.className = dim ? "w dim" : "w"; w.textContent = part;
+      words.push(w); frag.append(w);
+    }
+    node.replaceWith(frag);
+  };
+  [...h.childNodes].forEach((n) => {
+    if (n.nodeType === 3) wrap(n, false);
+    else if (n.nodeName === "SPAN") [...n.childNodes].forEach((m) => m.nodeType === 3 && wrap(m, true));
+  });
+  const from = 5, to = 45, slice = (to - from) / words.length;
+  words.forEach((w, i) => { w.style.setProperty("--a", `${from + i * slice}%`); w.style.setProperty("--b", `${from + (i + 4) * slice}%`); });
+});
+
+// "AES-GCM" decodes from random characters the first time it scrolls into view.
+document.querySelectorAll("[data-scramble]").forEach((el) => {
+  if (reduceMotion) return;
+  const final = el.textContent, chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+";
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const start = performance.now();
+    (function frame(now) {
+      const done = Math.floor((now - start) / 70);
+      el.textContent = [...final].map((c, i) => i < done || c === "-" ? c : chars[Math.floor(Math.random() * chars.length)]).join("");
+      if (done < final.length) requestAnimationFrame(frame);
+    })(start);
+  }, { threshold: 1 });
+  io.observe(el);
+});
+
+
+// ---- Hero: the headline is typed into the big panel like a query, and the page's sections come up as results
+// while it types. Rows take ↑ ↓ and ⏎ while the hero is on screen (outside text fields), or a click.
+(() => {
+  const h1 = document.querySelector(".query"), rows = [...document.querySelectorAll(".results li")];
+  const hero = document.querySelector(".panel.big");
+  let sel = 0;
+  const select = (i) => { sel = (i + rows.length) % rows.length; rows.forEach((r, j) => r.classList.toggle("sel", j === sel)); };
+  rows.forEach((r, i) => r.addEventListener("mousemove", () => { if (sel !== i) select(i); }));
+  addEventListener("keydown", (e) => {
+    const a = document.activeElement, r = hero.getBoundingClientRect();
+    if (e.metaKey || e.ctrlKey || e.altKey || r.bottom < 80 || r.top > innerHeight * 0.7) return;
+    if (a && (a.matches("input, textarea, select, button, [contenteditable]") || (a.tagName === "A" && !hero.contains(a)))) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const shown = rows.filter((x) => !x.classList.contains("pending")).length;
+      select(Math.min(shown - 1, Math.max(0, sel + (e.key === "ArrowDown" ? 1 : -1))));
+    } else if (e.key === "Enter") { e.preventDefault(); rows[sel].querySelector("a").click(); }
+  });
+
+  const text = h1.textContent, caret = document.createElement("span");
+  caret.className = "caret"; caret.setAttribute("aria-hidden", "true");
+  if (reduceMotion) { h1.append(caret); select(0); return; }
+  h1.setAttribute("aria-label", text);
+  const typed = document.createElement("span"); typed.setAttribute("aria-hidden", "true");
+  h1.textContent = ""; h1.append(typed, caret);
+  rows.forEach((r) => r.classList.add("pending"));
+  let i = 0;
+  const step = () => {
+    typed.textContent = text.slice(0, ++i);
+    const show = Math.floor(i / text.length * rows.length + 0.35);   // results fill in as the query grows
+    rows.forEach((r, j) => r.classList.toggle("pending", j >= show));
+    if (show > 0 && !rows.some((r) => r.classList.contains("sel"))) select(0);
+    if (i < text.length) setTimeout(step, text[i - 1] === " " ? 70 : 34 + Math.random() * 30);
+    else rows.forEach((r) => r.classList.remove("pending"));
+  };
+  setTimeout(step, 450);
+})();

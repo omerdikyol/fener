@@ -138,4 +138,49 @@
   }
 
   document.querySelectorAll("canvas[data-scene]").forEach((c) => scene(c, c.dataset.scene));
+
+  // ---- The carried lantern: below the hero the page is night, lit only around a lantern hanging from the
+  // pointer (on touch screens it hangs at the right edge and the page scrolls past it). It goes out at the footer,
+  // where the lantern is set down on the ground. Reduced motion: no night.
+  const night = document.querySelector(".night");
+  if (!reduce && night) {
+    const cv = night.querySelector(".carried"), cx = cv.getContext("2d");
+    const hover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const hero = document.querySelector(".hero-band"), foot = document.querySelector(".foot-band");
+    const desk = document.querySelector(".desktop");
+    let tx = innerWidth / 2, ty = innerHeight * 0.4, x = tx, y = ty, vx = 0, sway = 0, last = performance.now();
+    if (!hover) night.style.setProperty("--dark", "0.5");   // the light comes from a corner on phones: keep the rest readable
+    if (hover) addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+    const fade = () => {
+      const vh = innerHeight, hb = hero.getBoundingClientRect().bottom, ft = foot.getBoundingClientRect().top;
+      const into = Math.min(1, Math.max(0, (vh * 0.75 - hb) / (vh * 0.5)));       // night falls as the hero leaves
+      const out = Math.min(1, Math.max(0, (ft - vh * 0.35) / (vh * 0.45)));        // and lifts as the footer arrives
+      night.style.setProperty("--n", (into * out).toFixed(3));
+      return into * out;
+    };
+    (function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!hover) { tx = innerWidth - 18; ty = innerHeight * 0.22; }   // touch: hung at the right edge, out of the text
+      const k = 1 - Math.exp(-dt * 10), nx = x + (tx - x) * k;
+      vx = (nx - x) / Math.max(dt, 0.001); x = nx; y += (ty - y) * k;
+      sway += ((-vx * 0.02) - sway) * (1 - Math.exp(-dt * 6));
+      const swing = Math.max(-28, Math.min(28, sway)) + Math.sin(now * 0.0016) * 3;
+      if (fade() > 0) {
+        night.style.setProperty("--hx", `${x}px`); night.style.setProperty("--hy", `${y + 8}px`);
+        night.style.setProperty("--sw", `${swing.toFixed(2)}deg`);
+        // the light sits on the lantern: 22px of chain, then the 44px body, swung by the same angle
+        const a = swing * Math.PI / 180, len = 8 + 22 + 22;
+        night.style.setProperty("--lx", `${x - Math.sin(a) * len}px`); night.style.setProperty("--ly", `${y + Math.cos(a) * len}px`);
+        const r = desk.getBoundingClientRect();   // the demo desktop has its own lantern: hide this one over it
+        night.classList.toggle("away", hover && tx > r.left && tx < r.right && ty > r.top && ty < r.bottom);
+        cx.clearRect(0, 0, 7, 11);
+        SPRITE.forEach((row, ri) => [...row].forEach((ch, ci) => {
+          if (ch === ".") return;
+          const c = ch === "w" && Math.random() < 0.08 ? INK.g : INK[ch];
+          cx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; cx.fillRect(ci, ri, 1, 1);
+        }));
+      }
+      requestAnimationFrame(frame);
+    })(last);
+  }
 })();
